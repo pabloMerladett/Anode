@@ -1,0 +1,15 @@
+# Ignorar arquivos grandes e temporários
+*.zip
+*.exe
+*.docx
+*.db
+
+# Ignorar pasta de dependências
+node_modules/
+
+# Ignorar arquivos de banco de dados e backups
+*.sql
+*.bak
+
+# Ignorar arquivos de configuração local
+.env

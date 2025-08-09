@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Contas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/menu') %>
+
+  <div class="container">
+    <h3>Movimentações</h3>
+    <table class="table table-striped">
+      <thead class="table-dark">
+        <tr><th>ID</th><th>Documento</th><th>Tipo</th><th>Valor</th><th>Origem</th><th>Data</th><th>Nº Fatura</th></tr>
+      </thead>
+      <tbody>
+        <% movimentos.forEach(m => { %>
+          <tr>
+            <td><%= m.id %></td>
+            <td><%= m.documento_cliente %></td>
+            <td><%= m.tipo %></td>
+            <td>R$ <%= parseFloat(m.valor).toFixed(2) %></td>
+            <td><%= m.origem %></td>
+            <td><%= m.data %></td>
+            <td><%= m.numero_fatura %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <h3>Saldo por Cliente</h3>
+    <table class="table table-bordered">
+      <thead class="table-dark"><tr><th>Documento</th><th>Saldo</th></tr></thead>
+      <tbody>
+        <% saldoPorCliente.forEach(s => { %>
+          <tr>
+            <td><%= s.documento_cliente %></td>
+            <td>R$ <%= parseFloat(s.saldo).toFixed(2) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
