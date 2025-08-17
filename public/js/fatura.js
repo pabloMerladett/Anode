@@ -1,128 +1,107 @@
-$(document).ready(function () {
-  // Foco inicial
-  $("#doc").focus();
+$(document).ready(function() {
+  let numeroFaturaAtual = null;
 
-  // ENTER no documento → busca cliente e gera número
-  $("#doc").on("keypress", function (e) {
-    if (e.which === 13) {
-      const doc = $("#doc").val().trim();
-      if (!doc) return;
-      $.get(`/fatura/cliente/${doc}`, (cli) => {
-        if (!cli.id) return alert("Cliente não encontrado");
-        $("#nome").val(cli.nome);
-        $("#tel").val(cli.telefone);
-        $("#end").val(cli.endereco);
-        $.get("/fatura/novo-numero", (resp) => {
-          $("#numFat").text(resp.numero);
-          limparItens();
-          $("#codProd").focus();
-        });
+  // 1. Obter próximo número de fatura do servidor
+  $.get("/fatura/novo-numero", function(data) {
+    numeroFaturaAtual = data.numero;
+    $("#numFat").text(numeroFaturaAtual);
+  });
+
+// Buscar cliente ao digitar documento
+$("#documento").on("keyup", function(e) {
+  // Se pressionou Enter ou Tab, faz a busca
+  if(e.key === "Enter" || e.key === "Tab") {
+    const doc = $(this).val().trim();
+    if(doc) {
+      $.get(`/fatura/cliente/${doc}`, function(cliente) {
+        if(cliente && cliente.id) {
+          $("#nome").val(cliente.nome);
+          $("#tel").val(cliente.telefone);
+          $("#end").val(cliente.endereco);
+        } else {
+          $("#nome,#tel,#end").val("");
+        }
       });
     }
-  });
-
-  // ENTER no código → busca produto, foca QTD
-  $("#codProd").on("keypress", function (e) {
-    if (e.which === 13) {
-      const cod = $("#codProd").val().trim();
-      if (!cod) return;
-      $.get(`/fatura/produto/${cod}`, (prod) => {
-        if (!prod.id) return alert("Produto não encontrado");
-        $("#descProd").val(prod.produto);
-        $("#precoProd").val(prod.preco);
-        $("#qtd").focus();
-      });
-    }
-
-    // tecla G → finalizar fatura
-    if (e.which === 71 || e.which === 103) {
-      finalizarFatura();
-    }
-  });
-
-  // Calcula subtotal na digitação
-  $("#qtd").on("input", function () {
-    const preco = parseFloat($("#precoProd").val() || 0);
-    const qtd = parseFloat($(this).val() || 0);
-    $("#subtotal").val((preco * qtd).toFixed(2));
-  });
-
-  // tecla P → lança item
-  $("#qtd").on("keypress", function (e) {
-    if (e.which === 80 || e.which === 112) {
-      inserirItem();
-    }
-  });
-
-  function inserirItem() {
-    const numeroFatura = $("#numFat").text();
-    const codigo_produto = $("#codProd").val();
-    const produto = $("#descProd").val();
-    const quantidade = parseFloat($("#qtd").val());
-    const preco_unitario = parseFloat($("#precoProd").val());
-    const subtotal = parseFloat($("#subtotal").val());
-    if (!numeroFatura || !codigo_produto || !quantidade) return;
-
-    $.post("/fatura/add-item",
-      { numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal },
-      () => {
-        carregarItens(numeroFatura);
-        limparProduto();
-        $("#codProd").focus();
-      }
-    );
-  }
-
-  function carregarItens(numero) {
-    $.get(`/fatura/itens/${numero}`, (dados) => {
-      let html = "", total = 0;
-      dados.forEach(i => {
-        html += `<tr>
-          <td>${i.codigo_produto}</td>
-          <td>${i.produto}</td>
-          <td>${i.quantidade}</td>
-          <td>${i.preco_unitario}</td>
-          <td>${i.subtotal.toFixed(2)}</td>
-        </tr>`;
-        total += i.subtotal;
-      });
-      $("#itens").html(html);
-      $("#total").text(total.toFixed(2));
-    });
-  }
-
-  function finalizarFatura() {
-    if (!confirm("Gerar fatura oficial?")) return;
-
-    const numeroFatura = $("#numFat").text();
-    const documento = $("#doc").val();
-    const nome = $("#nome").val();
-    const total = $("#total").text();
-
-    $.post("/fatura/finalizar",
-      { numeroFatura, documento, nome, total },
-      () => {
-        alert("Fatura salva com sucesso!");
-        limparTudo();
-      }
-    );
-  }
-
-  function limparProduto() {
-    $("#codProd,#descProd,#precoProd,#qtd,#subtotal").val("");
-  }
-
-  function limparItens() {
-    $("#itens").html("");
-    $("#total").text("0.00");
-  }
-
-  function limparTudo() {
-    $("#doc,#nome,#tel,#end").val("");
-    limparProduto();
-    limparItens();
-    $("#numFat").text("-");
-    $("#doc").focus();
   }
 });
 
+
+  // 3. Buscar produto ao digitar código
+  $("#codigo").on("change", function() {
+    const cod = $(this).val().trim();
+    if(cod) {
+      $.get(`/fatura/produto/${cod}`, function(prod) {
+        if(prod && prod.codigo) {
+          $("#descProd").val(prod.produto);
+          $("#descricao").val(prod.descricao);
+          $("#precoProd").val(prod.preco);
+          $("#quantidade").val(1);
+          calcularTotal();
+        } else {
+          $("#descProd,#descricao,#precoProd,#quantidade,#subtotal").val("");
+        }
+      });
+    }
+  });
+
+  // 4. Calcular subtotal ao mudar quantidade
+  $("#quantidade").on("input", calcularTotal);
+
+  function calcularTotal() {
+    const preco = parseFloat($("#precoProd").val()) || 0;
+    const qtd = parseInt($("#quantidade").val()) || 0;
+    $("#subtotal").val((preco * qtd).toFixed(2));
+  }
+
+  // 5. Adicionar item ao pré-nota ao pressionar P
+  $("#quantidade").on("keydown", function(e) {
+    if(e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      adicionarItem();
+    }
+  });
+
+  function adicionarItem() {
+    const item = {
+      numero_fatura: numeroFaturaAtual,
+      documento: $("#documento").val().trim(),
+      nome: $("#nome").val().trim(),
+      codigo_produto: $("#codigo").val().trim(),
+      produto: $("#descProd").val().trim(),
+      quantidade: parseInt($("#quantidade").val()) || 0,
+      preco: parseFloat($("#precoProd").val()) || 0,
+      total: parseFloat($("#subtotal").val()) || 0
+    };
+
+    // Validação mínima
+    if(!item.documento || !item.codigo_produto || !item.quantidade) {
+      alert("Preencha todos os campos obrigatórios.");
+      return;
+    }
+
+    $.ajax({
+      url: "/fatura/add-pre-nota",
+      method: "POST",
+      data: item,
+      success: function(res) {
+        $("#itens").append(`
+          <tr>
+            <td>${item.codigo_produto}</td>
+            <td>${item.produto}</td>
+            <td>${item.quantidade}</td>
+            <td>${item.preco.toFixed(2)}</td>
+            <td>${item.total.toFixed(2)}</td>
+          </tr>
+        `);
+        // limpa campos produto
+        $("#codigo,#descProd,#descricao,#precoProd,#quantidade,#subtotal").val("");
+      },
+      error: function(err) {
+        console.error("Erro ao adicionar item à pre_nota:", err.responseText || err);
+        alert("Erro ao gravar pré-nota");
+      }
+    });
+  }
+
+});

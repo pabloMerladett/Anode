@@ -1,59 +1,165 @@
-const express = require("express");
+const express = require("express"); 
 const router = express.Router();
 const db = require("../models/db");
 
+// =============================
 // TELA FATURADOR
+// =============================
 router.get("/", (req, res) => {
   res.render("fatura/faturador");
 });
 
+// =============================
 // BUSCAR CLIENTE
+// =============================
 router.get("/cliente/:documento", (req, res) => {
   const cliente = db.prepare("SELECT * FROM clientes WHERE documento = ?").get(req.params.documento);
   res.json(cliente || {});
 });
 
+// =============================
 // GERAR NOVO NUMERO DE FATURA
+// =============================
 router.get("/novo-numero", (req, res) => {
-  const ultimo = db.prepare("SELECT numero FROM faturas ORDER BY numero DESC LIMIT 1").get();
-  const prox = ultimo ? ultimo.numero + 1 : 1;
+  const ultimo = db.prepare("SELECT ultimo_numero FROM numerador WHERE id = 1").get();
+  const prox = ultimo ? ultimo.ultimo_numero + 1 : 1;
+
+  // Atualiza numerador para já reservar o número
+  db.prepare("UPDATE numerador SET ultimo_numero = ? WHERE id = 1").run(prox);
+
   res.json({ numero: prox });
 });
 
+// =============================
 // BUSCAR PRODUTO
-router.get("/produto/:codigo", (req, res) => {
-  const prod = db.prepare("SELECT * FROM produtos WHERE codigo = ?").get(req.params.codigo);
-  res.json(prod || {});
+// =============================
+router.get('/produto/:codigo', (req, res) => {
+  const codigo = req.params.codigo;
+  const sql = "SELECT codigo, produto, descricao, preco FROM produtos WHERE codigo = ?";
+  const prod = db.prepare(sql).get(codigo);
+
+  if (!prod) {
+    return res.json({});
+  }
+
+  res.json(prod);
 });
 
+// =============================
 // ADD ITEM (pré-nota)
-router.post("/add-item", (req, res) => {
-  const { numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal } = req.body;
-  db.prepare(`
-    INSERT INTO fatura_itens (numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal);
-  res.sendStatus(200);
+// =============================
+router.post("/add-pre-nota", (req, res) => {
+  const {
+    numero_fatura,
+    documento,
+    nome,
+    codigo_produto,
+    produto,
+    quantidade,
+    preco,
+    total
+  } = req.body;
+
+  try {
+    // Busca último numero_fatura já reservado
+
+    db.prepare(`
+      INSERT INTO pre_nota (
+        numero_fatura,
+        documento,
+        nome,
+        codigo_produto,
+        produto,
+        quantidade,
+        preco,
+        total
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      numero_fatura,
+      documento,
+      nome,
+      codigo_produto,
+      produto,
+      quantidade,
+      preco,
+      total
+    );
+
+    res.status(200).json({ success: true, numero_fatura });
+  } catch (err) {
+    console.error("Erro ao adicionar item à pre_nota:", err.message);
+    res.status(500).json({ error: err.message });
+  }
 });
 
+// =============================
 // LISTAR ITENS DA FATURA ATUAL
+// =============================
 router.get("/itens/:numero", (req, res) => {
-  const itens = db.prepare("SELECT * FROM fatura_itens WHERE numeroFatura = ?").all(req.params.numero);
+  const itens = db.prepare("SELECT * FROM pre_nota WHERE numero_fatura = ?").all(req.params.numero);
   res.json(itens);
 });
 
+// =============================
 // FINALIZAR FATURA
+// =============================
 router.post("/finalizar", (req, res) => {
-  const { numeroFatura, documento, nome, total } = req.body;
-  // insere cabeçalho
-  db.prepare(`INSERT INTO faturas (numero, documento_cliente, nome_cliente, data, total) VALUES (?, ?, ?, datetime('now','localtime'), ?)`)
-    .run(numeroFatura, documento, nome, total);
+  const { documento, nome } = req.body;
 
-  // lança débito na conta
-  db.prepare(`INSERT INTO contas (documento_cliente, tipo, valor, origem, numero_fatura) VALUES (?, 'debito', ?, 'fatura', ?)`)
-    .run(documento, total, numeroFatura);
+  try {
+    // Pega numero_fatura atual
+    const ultimo = db.prepare("SELECT ultimo_numero FROM numerador WHERE id = 1").get();
+    const numero_fatura = ultimo ? ultimo.ultimo_numero : 1;
 
-  res.json({ ok: true });
+    // Pega os itens da pré-nota
+    const itens = db.prepare("SELECT * FROM pre_nota WHERE numero_fatura = ?").all(numero_fatura);
+
+    if (!itens || itens.length === 0) {
+      return res.status(400).json({ error: "Nenhum item na fatura." });
+    }
+
+    // Grava itens no talonario
+    const insertTalonario = db.prepare(`
+      INSERT INTO talonario (
+        numero_fatura,
+        documento,
+        nome,
+        codigo_produto,
+        produto,
+        quantidade,
+        preco,
+        total,
+        data
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'))
+    `);
+
+    itens.forEach(item => {
+      insertTalonario.run(
+        numero_fatura,
+        documento,
+        nome,
+        item.codigo_produto,
+        item.produto,
+        item.quantidade,
+        item.preco,
+        item.total
+      );
+    });
+
+    // Total geral
+    const valorTotal = itens.reduce((soma, i) => soma + i.total, 0);
+
+    // Lança débito em contas
+    db.prepare(`
+      INSERT INTO contas (documento_cliente, nome_cliente, tipo, valor, data, origem)
+      VALUES (?, ?, 'debito', ?, datetime('now','localtime'), 'fatura')
+    `).run(documento, nome, valorTotal);
+
+    res.json({ ok: true, numero_fatura });
+  } catch (err) {
+    console.error("Erro ao finalizar fatura:", err.message);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;

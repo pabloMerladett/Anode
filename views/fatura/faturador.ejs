@@ -6,11 +6,31 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <style>
-    html, body {height: 100vh; overflow: hidden; font-size:7px;}
-    .tela-fat {height: calc(100vh - 80px); overflow: hidden;}
-    .col-esq,.col-dir{height:100%; overflow:hidden; font-size:7px;}
-    .col-esq input,.col-dir input, .col-esq label{ font-size:7px; padding:2px; }
-    table{font-size:7px;}
+    html, body {
+      height: 100vh;
+      font-size:7px;
+      overflow: hidden;
+    }
+    .tela-fat {
+      height: calc(100vh - 80px);
+      overflow: hidden;
+    }
+    .col-esq, .col-dir {
+      height:100%;
+      overflow:hidden;
+      font-size:7px;
+    }
+
+    /* Inputs na mesma linha */
+    .row-input {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .row-input input {
+      flex: 1;
+    }
   </style>
 </head>
 <body>
@@ -18,49 +38,101 @@
 
   <div class="container-fluid tela-fat">
     <div class="row h-100 flex-nowrap">
+
+      <!-- Coluna Esquerda -->
       <div class="col-md-6 col-esq">
         <h4>Nº Fatura: <span id="numFat">-</span></h4>
+
+        <!-- Dados do Cliente -->
         <div class="border rounded p-1 mb-1">
           <h6>Cliente</h6>
           <label>Documento</label>
-          <input type="text" class="form-control mb-1" style="max-width:100px;" id="doc" placeholder="Doc" autofocus>
+          <input type="text" id="documento" name="documento" class="form-control mb-1" style="max-width:70px;" placeholder="Doc" autofocus>
           <label>Nome</label>
-          <input class="form-control mb-1" id="nome" readonly placeholder="Nome">
+          <input class="form-control mb-1" id="nome" style="max-width:150px;" readonly placeholder="Nome">
           <label>Telefone</label>
-          <input class="form-control mb-1" id="tel" readonly placeholder="Tel">
+          <input class="form-control mb-1" id="tel" style="max-width:100px;" readonly placeholder="Tel">
           <label>Endereço</label>
-          <input class="form-control mb-1" id="end" readonly placeholder="End">
+          <input class="form-control mb-1" id="end" style="max-width:200px;" readonly placeholder="End">
         </div>
+
+        <!-- Dados do Produto -->
         <div class="border rounded p-1">
           <h6>Produto</h6>
-          <label>Código</label>
-          <input type="text" class="form-control mb-1" style="max-width:80px;" id="codProd" placeholder="Código" autocomplete="off">
-          <label>Produto</label>
-          <input class="form-control mb-1" id="descProd" readonly placeholder="Produto">
-          <label>Preço</label>
-          <input class="form-control mb-1" style="max-width:70px;" id="precoProd" readonly placeholder="Preço">
-          <label>Qtd</label>
-          <input type="text" class="form-control mb-1" style="max-width:50px;" id="qtd" placeholder="500" autocomplete="off">
-          <label>Sub</label>
-          <input class="form-control mb-1" style="max-width:90px;" id="subtotal" readonly placeholder="Subtotal">
+
+          <!-- Código e Produto na mesma linha -->
+          <div class="row-input">
+            <input type="text" class="form-control" id="codigo" name="codigo" placeholder="Código" style="max-width:80px;">
+            <input class="form-control" id="descProd" readonly placeholder="Produto" style="max-width:150px;">
+          </div>
+
+          <label>Descrição</label>
+          <input class="form-control mb-1" style="max-width:200px;" id="descricao" readonly placeholder="Descrição">
+
+          <!-- Preço e Quantidade na mesma linha -->
+          <div class="row-input">
+            <input class="form-control" id="precoProd" readonly placeholder="Preço" style="max-width:100px;">
+            <input 
+              type="number" 
+              name="quantidade" 
+              id="quantidade" 
+              min="1" 
+              value="1" 
+              class="form-control" 
+              style="max-width:70px;"
+              onkeyup="calcularTotal()" 
+              onkeydown="if(event.key === 'p' || event.key === 'g'){ event.preventDefault(); acaoRapida(event.key); }"
+              required
+            >
+          </div>
+
+          <label>Subtotal</label>
+          <input class="form-control mb-1" style="max-width:100px;" id="subtotal" readonly placeholder="Subtotal">
           <small>→ digite qtd e pressione <b>P</b></small>
         </div>
       </div>
-      <div class="col-md-6 col-dir" style="overflow-y:auto;">
+
+      <!-- Coluna Direita -->
+      <div class="col-md-6 col-dir">
         <h4>Itens</h4>
         <table class="table table-striped table-bordered">
           <thead>
-            <tr><th>Código</th><th>Produto</th><th>Qtd</th><th>Preço</th><th>Subtotal</th></tr>
+            <tr>
+              <th>Código</th>
+              <th>Produto</th>
+              <th>Qtd</th>
+              <th>Preço</th>
+              <th>Subtotal</th>
+            </tr>
           </thead>
           <tbody id="itens"></tbody>
         </table>
         <h4>Total: R$ <span id="total">0.00</span></h4>
         <small>→ no campo Código digite <b>G</b></small>
       </div>
+
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    function calcularTotal() {
+      const preco = parseFloat(document.getElementById("precoProd").value) || 0;
+      const quantidade = parseInt(document.getElementById("quantidade").value) || 0;
+      document.getElementById("subtotal").value = (preco * quantidade).toFixed(2);
+    }
+
+    function acaoRapida(tecla) {
+      if (tecla === "p") {
+        $("#btnSalvar").click();
+      }
+      if (tecla === "g") {
+        $("#btnFinalizar").click();
+      }
+    }
+  </script>
+
   <script src="/js/fatura.js"></script>
 </body>
 </html>

@@ -18,8 +18,8 @@ router.post("/add", (req, res) => {
   const { codigo, produto, descricao, preco } = req.body;
 
   try {
-    db.prepare("INSERT INTO produtos (codigo, produto, descricao, preco) VALUES (?, ?, ?, ?)")
-      .run(codigo, produto, descricao, preco);
+    db.prepare("INSERT INTO produtos (numeroFatura, documento, nome, codigo_produto, produto, quantidade, preco, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(numeroFatura, documento, nome, codigo_produto, produto, quantidade, preco, total);
 
     req.flash("success_msg", "Produto cadastrado com sucesso!");
     res.redirect("/produtos");

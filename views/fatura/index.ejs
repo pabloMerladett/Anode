@@ -1,0 +1,126 @@
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const documentoInput = document.getElementById("documento");
+  const codigoInput = document.getElementById("codigo");
+  const quantidadeInput = document.getElementById("quantidade");
+  const tabelaItens = document.getElementById("tabelaItens");
+
+  documentoInput.addEventListener("keydown", async (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const doc = documentoInput.value.trim();
+      if (!doc) return;
+      try {
+        const res = await fetch(`/clientes/buscar/${doc}`);
+        const cliente = await res.json();
+        if (cliente && cliente.nome) {
+          document.getElementById("nomeCliente").textContent = cliente.nome;
+          codigoInput.focus();
+        } else {
+          alert("Cliente não encontrado");
+        }
+      } catch (err) {
+        console.error("Erro ao buscar cliente:", err);
+      }
+    }
+  });
+
+  codigoInput.addEventListener("keydown", async (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const cod = codigoInput.value.trim();
+      if (!cod) return;
+      try {
+        const res = await fetch(`/produtos/buscar/${cod}`);
+        const produto = await res.json();
+        if (produto && produto.produto) {
+          document.getElementById("nomeProduto").textContent = produto.produto;
+          quantidadeInput.focus();
+        } else {
+          alert("Produto não encontrado");
+        }
+      } catch (err) {
+        console.error("Erro ao buscar produto:", err);
+      }
+    }
+
+    // tecla G -> Finalizar fatura
+    if (e.key.toLowerCase() === "g") {
+      e.preventDefault();
+      finalizarFatura();
+    }
+  });
+
+  quantidadeInput.addEventListener("keydown", (e) => {
+    // tecla P -> Adicionar item
+    if (e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      adicionarItem();
+    }
+  });
+
+  async function adicionarItem() {
+  const numero_fatura = 1; // aqui você coloca o número real da fatura atual
+  const documento = document.getElementById("documento").value.trim();
+  const nome = document.getElementById("nomeCliente").value.trim() || document.getElementById("nomeCliente").textContent.trim();
+  const codigo_produto = codigoInput.value.trim();
+  const produto = document.getElementById("nomeProduto").value.trim() || document.getElementById("nomeProduto").textContent.trim();
+  const quantidade = parseInt(quantidadeInput.value);
+  const preco = 10; // substituir pelo preço real buscado do backend
+  const total = quantidade * preco;
+
+  if (!codigo_produto || !produto) return;
+
+  try {
+    await fetch("/fatura/add-pre-nota", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        numero_fatura,
+        documento,
+        nome,
+        codigo_produto,
+        produto,
+        quantidade,
+        preco,
+        total
+      })
+    });
+  } catch (err) {
+    console.error("Erro ao adicionar item:", err);
+  }
+
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${codigo_produto}</td>
+    <td>${produto}</td>
+    <td>${quantidade}</td>
+    <td>${preco.toFixed(2)}</td>
+    <td>${total.toFixed(2)}</td>
+  `;
+  tabelaItens.appendChild(tr);
+
+  codigoInput.value = "";
+  document.getElementById("nomeProduto").textContent = "";
+  quantidadeInput.value = 1;
+  codigoInput.focus();
+}
+
+
+  async function finalizarFatura() {
+    try {
+      await fetch("/fatura/finalizar", { method: "POST" });
+      alert("Fatura finalizada!");
+      tabelaItens.innerHTML = "";
+      documentoInput.value = "";
+      document.getElementById("nomeCliente").textContent = "";
+      codigoInput.value = "";
+      document.getElementById("nomeProduto").textContent = "";
+      quantidadeInput.value = 1;
+      documentoInput.focus();
+    } catch (err) {
+      console.error("Erro ao finalizar fatura:", err);
+    }
+  }
+});
+</script>

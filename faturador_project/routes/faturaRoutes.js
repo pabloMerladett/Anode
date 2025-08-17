@@ -7,7 +7,7 @@ router.get("/", (req, res) => {
 });
 
 router.get("/novo-numero", (req, res) => {
-  const ultimo = db.prepare("SELECT numero FROM faturas ORDER BY numero DESC LIMIT 1").get();
+  const ultimo = db.prepare("SELECT numero FROM talonario ORDER BY numero DESC LIMIT 1").get();
   const prox = ultimo ? ultimo.numero + 1 : 1;
   res.json({ numero: prox });
 });
@@ -25,12 +25,12 @@ router.get("/produto/:cod", (req, res) => {
 router.post("/add-item", (req, res) => {
   const { numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal } = req.body;
   db.prepare(\`
-    INSERT INTO fatura_itens (numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal)
+    INSERT INTO pre_notas (numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal)
     VALUES (?, ?, ?, ?, ?, ?)
   \`).run(numeroFatura, codigo_produto, produto, quantidade, preco_unitario, subtotal);
   res.sendStatus(200);
 });
-
+  
 router.get("/itens/:numero", (req, res) => {
   const itens = db.prepare("SELECT * FROM fatura_itens WHERE numeroFatura = ?").all(req.params.numero);
   res.json(itens);
@@ -45,4 +45,5 @@ router.post("/finalizar", (req, res) => {
   res.sendStatus(200);
 });
 
+)};
 module.exports = router;

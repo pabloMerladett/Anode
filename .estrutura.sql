@@ -20,27 +20,35 @@ CREATE TABLE IF NOT EXISTS produtos (
 CREATE TABLE IF NOT EXISTS pre_nota (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   numero_fatura INTEGER,
+  documento TEXT UNIQUE NOT NULL,
+  nome TEXT NOT NULL,
   codigo_produto TEXT,
   produto TEXT,
   quantidade INTEGER,
-  preco_unitario REAL,
-  subtotal REAL
+  preco REAL,
+  total REAL,
+  data TEXT DEFAULT (datetime('now','localtime'))
 );
 
--- Tabela de Talonário (faturas emitidas oficialmente)
+-- Tabela de Talonário (talonario emitidas oficialmente)
 CREATE TABLE IF NOT EXISTS talonario (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   numero_fatura INTEGER,
-  documento_cliente TEXT,
-  nome_cliente TEXT,
-  data TEXT,
-  total REAL
+  documento TEXT UNIQUE NOT NULL,
+  nome TEXT NOT NULL,
+  codigo_produto TEXT,
+  produto TEXT,
+  quantidade INTEGER,
+  preco REAL,
+  total REAL,
+  data TEXT DEFAULT (datetime('now','localtime'))
 );
 
 -- Tabela de Contas (controle financeiro por cliente)
 CREATE TABLE IF NOT EXISTS contas (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   documento_cliente TEXT,
+  nome_cliente TEXT NOT NULL,
   tipo TEXT CHECK(tipo IN ('credito', 'debito')) NOT NULL,
   valor REAL NOT NULL,
   data TEXT DEFAULT (datetime('now','localtime')),
