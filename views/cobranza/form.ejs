@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cobrança</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/menu') %>
+
+  <div class="container mt-4">
+    <h3>💰 Cobrança</h3>
+
+    <% if (erro) { %>
+      <div class="alert alert-danger"><%= erro %></div>
+    <% } %>
+
+    <% if (sucesso) { %>
+      <div class="alert alert-success"><%= sucesso %></div>
+    <% } %>
+
+    <!-- Buscar Cliente -->
+    <form action="/cobranza/buscar" method="POST" class="mb-3">
+      <div class="input-group">
+        <input type="text" name="documento_cliente" placeholder="Documento do Cliente" class="form-control" required>
+        <button class="btn btn-primary">Buscar</button>
+      </div>
+    </form>
+
+    <% if (cliente) { %>
+      <div class="card p-3 mb-3">
+        <h5>Cliente: <%= cliente.nome %> (Doc: <%= cliente.documento_cliente %>)</h5>
+        <p><strong>Saldo atual:</strong> R$ <%= saldo.toFixed(2) %></p>
+      </div>
+
+      <!-- Registrar Pagamento -->
+      <form action="/cobranza/registrar" method="POST">
+        <input type="hidden" name="documento_cliente" value="<%= cliente.documento_cliente %>">
+        <div class="input-group mb-3">
+          <span class="input-group-text">R$</span>
+          <input type="number" step="0.01" name="valor" class="form-control" placeholder="Valor pago" required>
+          <button class="btn btn-success">Pagar</button>
+        </div>
+      </form>
+    <% } %>
+  </div>
+</body>
+</html>

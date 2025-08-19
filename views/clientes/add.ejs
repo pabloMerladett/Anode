@@ -1,27 +1,40 @@
-<%- include('../partials/header') %>
+<%- include("../partials/header") %>
+<%- include("../partials/menu") %>
 
-<div class="container">
-  <h2>Novo Cliente</h2>
+<div class="container mt-3">
+  <h3>Novo Cliente</h3>
+
+  <% if (error_msg) { %>
+    <div class="alert alert-danger"><%= error_msg %></div>
+  <% } %>
+  <% if (success_msg) { %>
+    <div class="alert alert-success"><%= success_msg %></div>
+  <% } %>
+
   <form action="/clientes/add" method="POST">
-    <div class="mb-3">
-      <label>Documento</label>
-      <input type="text" name="documento" class="form-control" required>
+    <div class="mb-2">
+      <label for="documento" class="form-label">Documento</label>
+      <input type="text" class="form-control" id="documento" name="documento" required>
     </div>
-    <div class="mb-3">
-      <label>Nome</label>
-      <input type="text" name="nome" class="form-control" required>
+
+    <div class="mb-2">
+      <label for="nome" class="form-label">Nome</label>
+      <input type="text" class="form-control" id="nome" name="nome" required>
     </div>
-    <div class="mb-3">
-      <label>Telefone</label>
-      <input type="text" name="telefone" class="form-control">
+
+    <div class="mb-2">
+      <label for="telefone" class="form-label">Telefone</label>
+      <input type="text" class="form-control" id="telefone" name="telefone">
     </div>
-    <div class="mb-3">
-      <label>Endereço</label>
-      <input type="text" name="endereco" class="form-control">
+
+    <div class="mb-2">
+      <label for="endereco" class="form-label">Endereço</label>
+      <input type="text" class="form-control" id="endereco" name="endereco">
     </div>
-    <button type="submit" class="btn btn-success">Salvar</button>
-    <a href="/clientes" class="btn btn-secondary">Voltar</a>
+
+    <button type="submit" class="btn btn-primary">Salvar</button>
+    <a href="/clientes" class="btn btn-secondary">Cancelar</a>
   </form>
 </div>
 
-<%- include('../partials/footer') %>
+<%- include("../partials/footer") %>

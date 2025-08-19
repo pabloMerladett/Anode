@@ -1,27 +1,40 @@
-<%- include('../partials/header') %>
+<%- include("../partials/header") %>
+<%- include("../partials/menu") %>
 
-<div class="container">
-  <h2>Editar Cliente</h2>
-  <form action="/clientes/edit/<%= cliente.id %>" method="POST">
-    <div class="mb-3">
-      <label>Documento</label>
-      <input type="text" name="documento" value="<%= cliente.documento %>" class="form-control" required>
+<div class="container mt-3">
+  <h3>Editar Cliente</h3>
+
+  <% if (error_msg) { %>
+    <div class="alert alert-danger"><%= error_msg %></div>
+  <% } %>
+  <% if (success_msg) { %>
+    <div class="alert alert-success"><%= success_msg %></div>
+  <% } %>
+
+  <form action="/clientes/update/<%= cliente.id %>" method="POST">
+    <div class="mb-2">
+      <label for="documento" class="form-label">Documento</label>
+      <input type="text" class="form-control" id="documento" name="documento" value="<%= cliente.documento %>" required>
     </div>
-    <div class="mb-3">
-      <label>Nome</label>
-      <input type="text" name="nome" value="<%= cliente.nome %>" class="form-control" required>
+
+    <div class="mb-2">
+      <label for="nome" class="form-label">Nome</label>
+      <input type="text" class="form-control" id="nome" name="nome" value="<%= cliente.nome %>" required>
     </div>
-    <div class="mb-3">
-      <label>Telefone</label>
-      <input type="text" name="telefone" value="<%= cliente.telefone %>" class="form-control">
+
+    <div class="mb-2">
+      <label for="telefone" class="form-label">Telefone</label>
+      <input type="text" class="form-control" id="telefone" name="telefone" value="<%= cliente.telefone %>">
     </div>
-    <div class="mb-3">
-      <label>Endereço</label>
-      <input type="text" name="endereco" value="<%= cliente.endereco %>" class="form-control">
+
+    <div class="mb-2">
+      <label for="endereco" class="form-label">Endereço</label>
+      <input type="text" class="form-control" id="endereco" name="endereco" value="<%= cliente.endereco %>">
     </div>
+
     <button type="submit" class="btn btn-success">Atualizar</button>
-    <a href="/clientes" class="btn btn-secondary">Voltar</a>
+    <a href="/clientes" class="btn btn-secondary">Cancelar</a>
   </form>
 </div>
 
-<%- include('../partials/footer') %>
+<%- include("../partials/footer") %>

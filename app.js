@@ -28,7 +28,12 @@ const clienteRoutes = require("./routes/clienteRoutes");
 const produtoRoutes = require("./routes/produtoRoutes");
 const faturaRoutes = require("./routes/faturaRoutes");
 const contaRoutes = require("./routes/contaRoutes");
+const cobranzaRoutes = require("./routes/cobranzaRoutes");
 
+
+
+
+app.use("/cobranza", cobranzaRoutes);
 app.use("/clientes", clienteRoutes);
 app.use("/produtos", produtoRoutes);
 app.use("/fatura", faturaRoutes);

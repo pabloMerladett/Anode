@@ -162,4 +162,18 @@ router.post("/finalizar", (req, res) => {
   }
 });
 
+// =============================
+// LISTAR TODAS AS FATURAS
+// =============================
+router.get("/listar", (req, res) => {
+  try {
+    const faturas = db.prepare("SELECT * FROM talonario ORDER BY data DESC").all();
+    res.render("fatura/listar", { talonario: faturas });
+  } catch (err) {
+    console.error("Erro ao listar faturas:", err.message);
+    res.status(500).json({ error: "Erro ao listar faturas" });
+  }
+});
+
+
 module.exports = router;
